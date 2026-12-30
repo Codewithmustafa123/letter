@@ -1,0 +1,1165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>To My Friend — Interactive Letter</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Great+Vibes&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-dark: #140507;
+      --bg-burgundy: #2b0a0e;
+      --thread-red: #e63946;
+      --thread-glow: rgba(230, 57, 70, 0.75);
+      --paper-light: #fdf6e3;
+      --paper-mid: #f5e6c8;
+      --paper-edge: #dfc89d;
+      --wood-dark: #3b2314;
+      --wood-mid: #6e4526;
+      --wood-light: #a67144;
+      --ink: #2f1f14;
+      --ink-soft: #4a1a1a;
+      --wax-dark: #5a0e15;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: radial-gradient(circle at center, var(--bg-burgundy) 0%, var(--bg-dark) 80%);
+      min-height: 100vh;
+      width: 100%;
+      overflow-x: hidden;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      color: var(--ink);
+      position: relative;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 40%, rgba(0, 0, 0, 0.78) 100%);
+      z-index: 1;
+    }
+
+    #particles-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 2;
+    }
+
+    .stage {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 680px;
+      padding: 3rem 1.25rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+    }
+
+    .prompt {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(1.35rem, 3vw, 1.85rem);
+      color: #f3e5d0;
+      letter-spacing: 0.06em;
+      margin-bottom: 2.5rem;
+      text-shadow: 0 2px 12px rgba(230, 57, 70, 0.35);
+      transition: opacity 0.8s ease, transform 0.8s ease;
+      animation: gentlePulse 2.8s ease-in-out infinite;
+      text-align: center;
+    }
+    .prompt.hidden { opacity: 0; transform: translateY(-10px); pointer-events: none; }
+    @keyframes gentlePulse { 0%, 100% { opacity: 0.65; } 50% { opacity: 1; } }
+
+    .scroll-wrapper {
+      position: relative;
+      width: 100%;
+      max-width: 560px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      cursor: pointer;
+      transition: transform 0.4s ease;
+    }
+    .scroll-wrapper.is-open { cursor: default; }
+    .scroll-wrapper:not(.is-open):hover { transform: scale(1.015); }
+
+    .scroll-wrapper::before {
+      content: '';
+      position: absolute;
+      inset: -50px;
+      background: radial-gradient(ellipse at center, rgba(230, 57, 70, 0.18), transparent 65%);
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: -1;
+      opacity: 0.7;
+      transition: opacity 1s ease, transform 0.6s ease;
+    }
+    .scroll-wrapper:not(.is-open):hover::before { opacity: 1; transform: scale(1.06); }
+    .scroll-wrapper.is-open::before { opacity: 0.35; }
+
+    .roll {
+      position: relative;
+      width: 104%;
+      height: 36px;
+      border-radius: 18px;
+      background: linear-gradient(180deg,
+        #c9a675 0%, #f3e0b8 22%, #e0c28f 48%, #9e7b4f 82%, #5c4022 100%);
+      box-shadow:
+        0 12px 28px rgba(0, 0, 0, 0.65),
+        inset 0 2px 4px rgba(255, 255, 255, 0.45),
+        inset 0 -3px 6px rgba(0, 0, 0, 0.35);
+      z-index: 20;
+      transition: all 0.9s cubic-bezier(0.25, 1, 0.5, 1);
+    }
+    .roll::before, .roll::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 18px;
+      height: 44px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, var(--wood-light) 0%, var(--wood-mid) 35%, var(--wood-dark) 100%);
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.3);
+    }
+    .roll::before { left: -8px; }
+    .roll::after { right: -8px; }
+
+    .roll-bottom {
+      margin-top: -18px;
+      transition: margin-top 1.4s cubic-bezier(0.22, 1, 0.36, 1), transform 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .scroll-wrapper.is-open .roll-bottom { margin-top: 0; }
+
+    .paper {
+      width: 96%;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      position: relative;
+      z-index: 15;
+      background:
+        radial-gradient(ellipse at top left, rgba(255, 255, 255, 0.6), transparent 60%),
+        radial-gradient(ellipse at bottom right, rgba(210, 180, 130, 0.35), transparent 60%),
+        linear-gradient(90deg, var(--paper-edge) 0%, var(--paper-light) 4%, var(--paper-mid) 50%, var(--paper-light) 96%, var(--paper-edge) 100%);
+      box-shadow:
+        inset 0 22px 24px -18px rgba(74, 48, 22, 0.35),
+        inset 0 -22px 24px -18px rgba(74, 48, 22, 0.35),
+        0 20px 50px rgba(0, 0, 0, 0.65);
+      transition: max-height 1.5s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.7s ease;
+    }
+    .scroll-wrapper.is-open .paper { max-height: 1800px; opacity: 1; }
+
+    .paper::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background:
+        linear-gradient(90deg, transparent 32.5%, rgba(74, 48, 22, 0.05) 33%, rgba(74, 48, 22, 0.05) 33.4%, transparent 33.9%),
+        linear-gradient(90deg, transparent 66.1%, rgba(74, 48, 22, 0.05) 66.6%, rgba(74, 48, 22, 0.05) 67%, transparent 67.5%),
+        linear-gradient(180deg, transparent 49.5%, rgba(74, 48, 22, 0.055) 49.85%, rgba(74, 48, 22, 0.055) 50.15%, transparent 50.5%);
+    }
+
+    .paper-inner {
+      position: relative;
+      padding: clamp(2rem, 5vw, 3.25rem) clamp(1.5rem, 5vw, 3rem);
+      min-height: 360px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .paper-inner::after {
+      content: '';
+      position: absolute;
+      inset: 12px;
+      border: 1px solid rgba(146, 64, 14, 0.25);
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 2;
+    }
+    .paper-inner::before {
+      content: '';
+      position: absolute;
+      inset: 18px;
+      pointer-events: none;
+      z-index: 2;
+      background:
+        radial-gradient(circle at 0% 0%, rgba(146, 64, 14, 0.55) 3.5px, transparent 4.5px),
+        radial-gradient(circle at 100% 0%, rgba(146, 64, 14, 0.55) 3.5px, transparent 4.5px),
+        radial-gradient(circle at 0% 100%, rgba(146, 64, 14, 0.55) 3.5px, transparent 4.5px),
+        radial-gradient(circle at 100% 100%, rgba(146, 64, 14, 0.55) 3.5px, transparent 4.5px);
+    }
+
+    .letter-date {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.68rem;
+      letter-spacing: 0.28em;
+      text-transform: uppercase;
+      color: #92400e;
+      opacity: 0;
+      margin-bottom: 0.6rem;
+      transition: opacity 1s ease 0.8s;
+      text-align: center;
+    }
+    .scroll-wrapper.is-open .letter-date { opacity: 0.85; }
+
+    .letter-heading {
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(2.6rem, 6vw, 3.8rem);
+      color: #a41623;
+      line-height: 1.1;
+      margin-bottom: 0.4rem;
+      text-align: center;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: opacity 1s ease 0.9s, transform 1s ease 0.9s;
+      text-shadow: 0 1px 2px rgba(164, 22, 35, 0.15);
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    .scroll-wrapper.is-open .letter-heading { opacity: 1; transform: translateY(0); }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      max-width: 280px;
+      margin: 0.25rem 0 1.8rem 0;
+      opacity: 0;
+      transition: opacity 1s ease 1.2s;
+    }
+    .scroll-wrapper.is-open .divider { opacity: 1; }
+    .divider-line { flex: 1; height: 1px; background: linear-gradient(90deg, transparent, #a41623, transparent); }
+    .divider-heart { margin: 0 0.75rem; color: #a41623; display: flex; align-items: center; }
+
+    .letter-body {
+      width: 100%;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: clamp(1.15rem, 2.6vw, 1.38rem);
+      line-height: 1.75;
+      color: var(--ink);
+      text-align: left;
+      white-space: pre-wrap;
+      min-height: 300px;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+
+    .cursor {
+      display: inline-block;
+      width: 2px;
+      height: 1.15em;
+      background-color: #a41623;
+      margin-left: 2px;
+      vertical-align: text-bottom;
+      animation: blink 0.85s step-end infinite;
+    }
+    .cursor.hidden { display: none; }
+    @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+    .letter-signature {
+      width: 100%;
+      text-align: right;
+      font-family: 'Great Vibes', cursive;
+      font-size: clamp(1.9rem, 4.5vw, 2.5rem);
+      color: #a41623;
+      margin-top: 1.75rem;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 1s ease, transform 1s ease;
+      word-wrap: break-word;
+    }
+    .letter-signature.visible { opacity: 1; transform: translateY(0); }
+
+    .letter-ps {
+      width: 100%;
+      text-align: right;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: clamp(0.95rem, 2.2vw, 1.1rem);
+      color: var(--ink-soft);
+      margin-top: 1rem;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.9s ease, transform 0.9s ease;
+    }
+    .letter-ps.visible { opacity: 1; transform: translateY(0); }
+
+    .reply-cta {
+      width: 100%;
+      margin-top: 1.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px dashed rgba(164, 22, 35, 0.3);
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.7s ease;
+    }
+    .reply-cta.visible { opacity: 1; pointer-events: auto; }
+    .reply-cta-text {
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      font-size: 1.05rem;
+      color: #6b4a3a;
+      margin-bottom: 0.75rem;
+    }
+    .reply-cta-btn {
+      padding: 0.7rem 1.5rem;
+      background: linear-gradient(135deg, #e63946 0%, #a41623 100%);
+      color: #fff;
+      border: none;
+      border-radius: 9999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 4px 14px rgba(164, 22, 35, 0.35);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .reply-cta-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(164, 22, 35, 0.5); }
+
+    .ribbon-container {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -42%);
+      width: 240px;
+      height: 160px;
+      z-index: 30;
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .ribbon-container.untying { opacity: 0; transform: translate(-50%, 10%) scale(1.12); }
+
+    .wax-seal {
+      position: absolute;
+      top: 35%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 70px;
+      height: 70px;
+      z-index: 5;
+      pointer-events: none;
+      filter: drop-shadow(0 6px 10px rgba(0, 0, 0, 0.55));
+    }
+    .wax-seal svg { position: relative; z-index: 1; width: 100%; height: 100%; }
+    .wax-seal.breaking { animation: sealBreak 0.45s cubic-bezier(0.5, 0, 0.75, 0) forwards; }
+    @keyframes sealBreak {
+      0%   { transform: translate(-50%, -50%) rotate(0deg) scale(1); opacity: 1; }
+      30%  { transform: translate(-50%, -50%) rotate(6deg) scale(1.05); opacity: 1; }
+      100% { transform: translate(-50%, 90%) rotate(38deg) scale(0.35); opacity: 0; }
+    }
+
+    .controls {
+      margin-top: 2.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: opacity 0.8s ease, transform 0.8s ease;
+    }
+    .controls.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+
+    .btn {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding: 0.75rem 1.6rem;
+      border-radius: 9999px;
+      border: 1px solid rgba(230, 57, 70, 0.5);
+      background: rgba(43, 10, 14, 0.78);
+      color: #f3e5d0;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      transition: all 0.3s ease;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4);
+      font-weight: 500;
+    }
+    .btn:hover {
+      background: rgba(164, 22, 35, 0.9);
+      border-color: rgba(255, 180, 180, 0.75);
+      transform: translateY(-2px);
+      box-shadow: 0 8px 22px rgba(230, 57, 70, 0.4);
+    }
+    .btn:active { transform: translateY(0); }
+
+    /* ============ REPLY MODAL ============ */
+    .reply-modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.88);
+      backdrop-filter: blur(8px);
+      z-index: 200;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+      animation: modalFadeIn 0.3s ease;
+    }
+    .reply-modal.open { display: flex; }
+    @keyframes modalFadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+    .reply-modal-card {
+      background: linear-gradient(160deg, #fdf6e3 0%, #f5e6c8 100%);
+      border: 2px solid #a41623;
+      border-radius: 16px;
+      padding: 1.75rem 1.5rem;
+      max-width: 420px;
+      width: 100%;
+      box-shadow: 0 30px 80px rgba(0, 0, 0, 0.7), inset 0 0 40px rgba(164, 22, 35, 0.08);
+      animation: modalSlideUp 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+      position: relative;
+    }
+    @keyframes modalSlideUp {
+      from { transform: translateY(30px) scale(0.95); opacity: 0; }
+      to   { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .reply-modal-card::before {
+      content: '';
+      position: absolute;
+      inset: 8px;
+      border: 1px solid rgba(164, 22, 35, 0.2);
+      border-radius: 10px;
+      pointer-events: none;
+    }
+    .reply-modal-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: rgba(164, 22, 35, 0.1);
+      border: 1px solid rgba(164, 22, 35, 0.3);
+      color: #a41623;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      line-height: 1;
+    }
+    .reply-modal-close:hover { background: rgba(164, 22, 35, 0.25); }
+    .reply-modal-title {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2rem;
+      color: #a41623;
+      text-align: center;
+      margin-bottom: 0.25rem;
+    }
+    .reply-modal-sub {
+      text-align: center;
+      font-family: 'Cormorant Garamond', serif;
+      font-style: italic;
+      color: #6b4a3a;
+      font-size: 1rem;
+      margin-bottom: 1.25rem;
+    }
+    .reply-input {
+      width: 100%;
+      padding: 0.75rem 1rem;
+      margin-bottom: 0.75rem;
+      border: 1.5px solid rgba(164, 22, 35, 0.25);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.7);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.05rem;
+      color: #2f1f14;
+      outline: none;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .reply-input:focus { border-color: #a41623; box-shadow: 0 0 0 3px rgba(164, 22, 35, 0.1); }
+    .reply-input::placeholder { color: rgba(107, 74, 58, 0.55); font-style: italic; }
+    .reply-textarea { resize: vertical; min-height: 110px; line-height: 1.5; }
+    .reply-send-btn {
+      width: 100%;
+      padding: 0.9rem 1rem;
+      background: linear-gradient(135deg, #e63946 0%, #a41623 100%);
+      color: #fff;
+      border: none;
+      border-radius: 9999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      box-shadow: 0 6px 20px rgba(164, 22, 35, 0.35);
+      margin-bottom: 0.5rem;
+    }
+    .reply-send-btn:hover { transform: translateY(-2px); box-shadow: 0 10px 26px rgba(164, 22, 35, 0.5); }
+    .reply-send-btn:active { transform: translateY(0); }
+    .reply-cancel-btn {
+      width: 100%;
+      padding: 0.7rem 1rem;
+      background: transparent;
+      border: 1px solid rgba(164, 22, 35, 0.3);
+      border-radius: 9999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.78rem;
+      font-weight: 500;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: #a41623;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+    .reply-cancel-btn:hover { background: rgba(164, 22, 35, 0.08); }
+
+    /* ============ ADMIN PANEL ============ */
+    .admin-panel {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 5, 7, 0.98);
+      z-index: 300;
+      overflow-y: auto;
+      padding: 2rem 1rem;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+    }
+    .admin-panel.open { display: flex; }
+    .admin-header {
+      width: 100%;
+      max-width: 700px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid rgba(230, 57, 70, 0.3);
+    }
+    .admin-header h2 {
+      font-family: 'Great Vibes', cursive;
+      font-size: 2rem;
+      color: #f3e5d0;
+      text-shadow: 0 0 20px rgba(230, 57, 70, 0.6);
+    }
+    .admin-count {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      color: rgba(243, 229, 208, 0.55);
+      margin-left: 0.5rem;
+    }
+    .admin-close {
+      background: rgba(164, 22, 35, 0.15);
+      border: 1px solid rgba(230, 57, 70, 0.4);
+      color: #f3e5d0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      font-size: 1.2rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      line-height: 1;
+    }
+    .admin-close:hover { background: rgba(164, 22, 35, 0.5); }
+    .admin-comments {
+      width: 100%;
+      max-width: 700px;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .comment-card {
+      background: rgba(43, 10, 14, 0.7);
+      border: 1px solid rgba(230, 57, 70, 0.25);
+      border-radius: 12px;
+      padding: 1.25rem;
+      backdrop-filter: blur(8px);
+    }
+    .comment-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 0.5rem;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+    .comment-name {
+      font-family: 'Great Vibes', cursive;
+      font-size: 1.5rem;
+      color: #ff8a94;
+    }
+    .comment-time {
+      font-family: 'Inter', sans-serif;
+      font-size: 0.7rem;
+      color: rgba(243, 229, 208, 0.5);
+      letter-spacing: 0.05em;
+    }
+    .comment-message {
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      line-height: 1.6;
+      color: #f3e5d0;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+    .admin-empty {
+      text-align: center;
+      color: rgba(243, 229, 208, 0.55);
+      font-style: italic;
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.15rem;
+      padding: 3rem 1rem;
+      line-height: 1.7;
+    }
+    .admin-loading {
+      text-align: center;
+      color: rgba(243, 229, 208, 0.6);
+      padding: 2rem;
+      font-style: italic;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 30px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(43, 10, 14, 0.95);
+      border: 1px solid #e63946;
+      color: #f3e5d0;
+      padding: 0.75rem 1.5rem;
+      border-radius: 9999px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.8rem;
+      font-weight: 500;
+      letter-spacing: 0.05em;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      z-index: 500;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(230, 57, 70, 0.3);
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="vignette"></div>
+  <canvas id="particles-canvas"></canvas>
+
+  <main class="stage">
+    <p id="prompt-text" class="prompt">Tap the scroll to break the seal</p>
+
+    <div id="scroll-wrapper" class="scroll-wrapper" role="button" tabindex="0" aria-label="Open love letter scroll">
+      <div class="roll roll-top"></div>
+
+      <div id="ribbon-container" class="ribbon-container">
+        <svg viewBox="0 0 240 160" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="ribbonGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#ff5c6a"/>
+              <stop offset="45%" stop-color="#dc2638"/>
+              <stop offset="100%" stop-color="#8f1d28"/>
+            </linearGradient>
+            <linearGradient id="ribbonShade" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#ff8a94"/>
+              <stop offset="50%" stop-color="#e63946"/>
+              <stop offset="100%" stop-color="#7f1d1d"/>
+            </linearGradient>
+            <linearGradient id="tailGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="#e63946"/>
+              <stop offset="100%" stop-color="#5a0e15"/>
+            </linearGradient>
+          </defs>
+          <path d="M 120 62 C 90 22, 42 30, 54 68 C 62 92, 105 86, 120 62 Z" fill="url(#ribbonShade)" stroke="rgba(0,0,0,0.35)" stroke-width="1.5"/>
+          <path d="M 120 62 C 100 42, 68 42, 68 68 C 70 82, 100 78, 120 62 Z" fill="rgba(0,0,0,0.18)"/>
+          <path d="M 120 62 C 150 22, 198 30, 186 68 C 178 92, 135 86, 120 62 Z" fill="url(#ribbonShade)" stroke="rgba(0,0,0,0.35)" stroke-width="1.5"/>
+          <path d="M 120 62 C 140 42, 172 42, 172 68 C 170 82, 140 78, 120 62 Z" fill="rgba(0,0,0,0.18)"/>
+          <path d="M 120 68 C 108 100, 88 140, 72 172 C 70 178, 64 176, 66 170" fill="none" stroke="url(#tailGrad)" stroke-width="10" stroke-linecap="round"/>
+          <path d="M 120 68 C 132 100, 152 140, 168 172 C 170 178, 176 176, 174 170" fill="none" stroke="url(#tailGrad)" stroke-width="10" stroke-linecap="round"/>
+          <ellipse cx="120" cy="62" rx="16" ry="20" fill="url(#ribbonGrad)" stroke="rgba(0,0,0,0.4)" stroke-width="1.5"/>
+          <ellipse cx="114" cy="55" rx="5" ry="8" fill="rgba(255,255,255,0.4)"/>
+          <ellipse cx="126" cy="70" rx="4" ry="6" fill="rgba(0,0,0,0.25)"/>
+        </svg>
+
+        <div id="wax-seal" class="wax-seal">
+          <svg viewBox="0 0 100 100" width="100%" height="100%" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <radialGradient id="waxGrad" cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stop-color="#ff5c6a"/>
+                <stop offset="40%" stop-color="#dc2638"/>
+                <stop offset="80%" stop-color="#8f1d28"/>
+                <stop offset="100%" stop-color="#5a0e15"/>
+              </radialGradient>
+              <radialGradient id="waxShine" cx="30%" cy="25%" r="55%">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.75)"/>
+                <stop offset="100%" stop-color="rgba(255,255,255,0)"/>
+              </radialGradient>
+            </defs>
+            <circle cx="50" cy="50" r="47" fill="url(#waxGrad)"/>
+            <circle cx="50" cy="50" r="38" fill="none" stroke="rgba(0,0,0,0.4)" stroke-width="2.5"/>
+            <circle cx="50" cy="50" r="37" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="1"/>
+            <path d="M50 42 C 45 36, 36 38, 38 46 C 40 54, 50 60, 50 60 C 50 60, 60 54, 62 46 C 64 38, 55 36, 50 42 Z" fill="rgba(0,0,0,0.5)"/>
+            <path d="M50 42 C 45 36, 36 38, 38 46 C 40 54, 50 60, 50 60 C 50 60, 60 54, 62 46 C 64 38, 55 36, 50 42 Z" fill="none" stroke="rgba(255,255,255,0.28)" stroke-width="1" transform="translate(-0.5,-0.5)"/>
+            <ellipse cx="34" cy="32" rx="16" ry="11" fill="url(#waxShine)" opacity="0.8"/>
+          </svg>
+        </div>
+      </div>
+
+      <div id="paper" class="paper">
+        <div class="paper-inner">
+          <div id="letter-date" class="letter-date">New Year's Day · 2027</div>
+          <h1 id="letter-heading" class="letter-heading">To my Bestest Friend</h1>
+
+          <div class="divider" aria-hidden="true">
+            <span class="divider-line"></span>
+            <span class="divider-heart">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+              </svg>
+            </span>
+            <span class="divider-line"></span>
+          </div>
+
+          <div class="letter-body">
+            <span id="typed-text"></span><span id="cursor" class="cursor hidden"></span>
+          </div>
+
+          <div id="signature" class="letter-signature">Your favorite person</div>
+          <div id="ps" class="letter-ps">P.S. — You are my favorite chapter.</div>
+
+          <div id="reply-cta" class="reply-cta">
+            <p class="reply-cta-text">Want to say something back?</p>
+            <button id="open-reply-btn" class="reply-cta-btn" type="button">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+              </svg>
+              Write a Reply
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="roll roll-bottom"></div>
+    </div>
+
+    <div id="controls" class="controls">
+      <button id="btn-replay" class="btn" type="button">Replay Letter</button>
+      <button id="btn-close" class="btn" type="button">Roll Up Scroll</button>
+      <button id="btn-reply" class="btn" type="button">💌 Reply</button>
+    </div>
+  </main>
+
+  <div id="reply-modal" class="reply-modal">
+    <div class="reply-modal-card">
+      <button class="reply-modal-close" id="reply-modal-close" type="button">×</button>
+      <h3 class="reply-modal-title">Your Reply</h3>
+      <p class="reply-modal-sub">This goes straight to my WhatsApp</p>
+      <input id="reply-name" class="reply-input" placeholder="Your name (optional)" maxlength="50" autocomplete="off" />
+      <textarea id="reply-message" class="reply-input reply-textarea" placeholder="Write something..." maxlength="500" rows="4"></textarea>
+      <button id="reply-send" class="reply-send-btn" type="button">💬 Send via WhatsApp</button>
+      <button id="reply-cancel" class="reply-cancel-btn" type="button">Cancel</button>
+    </div>
+  </div>
+
+  <div id="admin-panel" class="admin-panel">
+    <div class="admin-header">
+      <div>
+        <h2>💌 Replies <span id="admin-count" class="admin-count"></span></h2>
+      </div>
+      <button class="admin-close" id="admin-close" type="button">×</button>
+    </div>
+    <div class="admin-comments" id="admin-comments">
+      <div class="admin-loading">Loading replies...</div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* ============ CONFIG ============ */
+    const WHATSAPP_NUMBER = "923101391632";
+    const ADMIN_KEY = "1";
+    const FIREBASE_ENABLED = false;
+    const FIREBASE_CONFIG = {
+      apiKey: "YOUR_API_KEY",
+      authDomain: "YOUR_PROJECT.firebaseapp.com",
+      projectId: "YOUR_PROJECT",
+      storageBucket: "YOUR_PROJECT.appspot.com",
+      messagingSenderId: "YOUR_SENDER_ID",
+      appId: "YOUR_APP_ID"
+    };
+
+    /* ============ URL Personalization ============ */
+    const params = new URLSearchParams(window.location.search);
+    const toName = params.get('to') || 'my Bestest Friend';
+    const fromName = params.get('from') || 'Your favorite person';
+    const customDate = params.get('date') || "New Year's Day · 2027";
+    const customMsg = params.get('msg');
+
+    const defaultMessage =
+      "I don't know how many random turns life took before our paths crossed. We met at the right time, shared the wildest laughs, and survived the longest days.\n\n" +
+      "No matter how messy or crazy things got, our bond never broke—because a real friend is the one thing you never really lose.\n\n" +
+      "Whenever life gets tangled, I'll be right here, ready to figure it out with you.";
+
+    const letterMessage = customMsg ? customMsg.replace(/\\n/g, '\n') : defaultMessage;
+    document.getElementById('letter-heading').textContent = `To ${toName}`;
+    document.getElementById('signature').textContent = fromName;
+    document.getElementById('letter-date').textContent = customDate;
+
+    /* ============ Particles ============ */
+    const canvas = document.getElementById('particles-canvas');
+    const ctx = canvas.getContext('2d');
+    let particles = [];
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+
+    class Particle {
+      constructor() { this.reset(); }
+      reset() {
+        this.x = Math.random() * canvas.width;
+        this.y = Math.random() * canvas.height;
+        this.radius = Math.random() * 1.8 + 0.5;
+        this.speedY = -(Math.random() * 0.25 + 0.08);
+        this.speedX = (Math.random() - 0.5) * 0.2;
+        this.alpha = Math.random() * 0.5 + 0.15;
+        this.alphaSpeed = (Math.random() - 0.5) * 0.008;
+        this.isRose = Math.random() > 0.65;
+        if (Math.random() < 0.14) {
+          this.type = 'petal';
+          this.rotation = Math.random() * Math.PI * 2;
+          this.rotationSpeed = (Math.random() - 0.5) * 0.025;
+          this.size = 4 + Math.random() * 4;
+          this.speedY = Math.random() * 0.4 + 0.15;
+        } else {
+          this.type = 'dust';
+        }
+      }
+      update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        this.alpha += this.alphaSpeed;
+        if (this.alpha <= 0.1 || this.alpha >= 0.7) this.alphaSpeed *= -1;
+        if (this.type === 'petal') this.rotation += this.rotationSpeed;
+        if (this.y < -20) { this.y = canvas.height + 20; this.x = Math.random() * canvas.width; }
+        else if (this.type === 'petal' && this.y > canvas.height + 20) { this.y = -20; this.x = Math.random() * canvas.width; }
+        if (this.x < -20) this.x = canvas.width + 20;
+        if (this.x > canvas.width + 20) this.x = -20;
+      }
+      draw() {
+        if (this.type === 'petal') {
+          ctx.save();
+          ctx.translate(this.x, this.y);
+          ctx.rotate(this.rotation);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, this.size, this.size * 0.55, 0, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 130, 145, ${this.alpha * 0.75})`;
+          ctx.shadowBlur = 5;
+          ctx.shadowColor = 'rgba(255, 130, 145, 0.55)';
+          ctx.fill();
+          ctx.restore();
+        } else {
+          ctx.beginPath();
+          ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+          const color = this.isRose ? `rgba(255, 130, 145, ${this.alpha})` : `rgba(255, 225, 180, ${this.alpha})`;
+          ctx.fillStyle = color;
+          ctx.shadowBlur = 8;
+          ctx.shadowColor = color;
+          ctx.fill();
+        }
+      }
+    }
+
+    function initParticles() {
+      resizeCanvas();
+      particles = [];
+      const count = Math.min(Math.floor((canvas.width * canvas.height) / 14000), 70);
+      for (let i = 0; i < count; i++) particles.push(new Particle());
+    }
+    function animateParticles() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      particles.forEach((p) => { p.update(); p.draw(); });
+      requestAnimationFrame(animateParticles);
+    }
+    window.addEventListener('resize', resizeCanvas);
+
+    /* ============ Scroll & Typewriter ============ */
+    const scrollWrapper = document.getElementById('scroll-wrapper');
+    const ribbonContainer = document.getElementById('ribbon-container');
+    const waxSeal = document.getElementById('wax-seal');
+    const promptText = document.getElementById('prompt-text');
+    const typedTextEl = document.getElementById('typed-text');
+    const cursorEl = document.getElementById('cursor');
+    const signatureEl = document.getElementById('signature');
+    const psEl = document.getElementById('ps');
+    const replyCtaEl = document.getElementById('reply-cta');
+    const controlsEl = document.getElementById('controls');
+    const btnReplay = document.getElementById('btn-replay');
+    const btnClose = document.getElementById('btn-close');
+    const bodyEl = document.querySelector('.letter-body');
+
+    let isOpen = false, typingTimer = null, startTypingTimeout = null, psTimer = null, controlsTimer = null;
+
+    function clearAllTimers() {
+      if (typingTimer) { clearTimeout(typingTimer); typingTimer = null; }
+      if (startTypingTimeout) { clearTimeout(startTypingTimeout); startTypingTimeout = null; }
+      if (psTimer) { clearTimeout(psTimer); psTimer = null; }
+      if (controlsTimer) { clearTimeout(controlsTimer); controlsTimer = null; }
+    }
+
+    function typeWriter(text, index = 0) {
+      if (!isOpen) return;
+      if (index < text.length) {
+        const char = text.charAt(index);
+        typedTextEl.textContent += char;
+        let delay = 36;
+        if (char === ',' || char === ';') delay = 180;
+        else if (char === '.' || char === ':') delay = 320;
+        else if (char === '\n') delay = 260;
+        typingTimer = setTimeout(() => typeWriter(text, index + 1), delay);
+      } else {
+        cursorEl.classList.add('hidden');
+        signatureEl.classList.add('visible');
+        psTimer = setTimeout(() => { psEl.classList.add('visible'); }, 600);
+        setTimeout(() => { if (isOpen) replyCtaEl.classList.add('visible'); }, 1200);
+        controlsTimer = setTimeout(() => { if (isOpen) controlsEl.classList.add('visible'); }, 1800);
+      }
+    }
+
+    function openScroll() {
+      if (isOpen) return;
+      isOpen = true;
+      promptText.classList.add('hidden');
+      typedTextEl.textContent = letterMessage;
+      const fullHeight = bodyEl.scrollHeight;
+      typedTextEl.textContent = '';
+      bodyEl.style.minHeight = fullHeight + 'px';
+      signatureEl.classList.remove('visible');
+      psEl.classList.remove('visible');
+      replyCtaEl.classList.remove('visible');
+      controlsEl.classList.remove('visible');
+      cursorEl.classList.remove('hidden');
+      waxSeal.classList.add('breaking');
+      setTimeout(() => { ribbonContainer.classList.add('untying'); }, 420);
+      setTimeout(() => { scrollWrapper.classList.add('is-open'); }, 850);
+      startTypingTimeout = setTimeout(() => { typeWriter(letterMessage, 0); }, 1700);
+    }
+
+    function closeScroll() {
+      if (!isOpen) return;
+      isOpen = false;
+      clearAllTimers();
+      controlsEl.classList.remove('visible');
+      signatureEl.classList.remove('visible');
+      psEl.classList.remove('visible');
+      replyCtaEl.classList.remove('visible');
+      cursorEl.classList.add('hidden');
+      scrollWrapper.classList.remove('is-open');
+      setTimeout(() => {
+        ribbonContainer.classList.remove('untying');
+        waxSeal.classList.remove('breaking');
+        promptText.classList.remove('hidden');
+        typedTextEl.textContent = '';
+        bodyEl.style.minHeight = '';
+      }, 1250);
+    }
+
+    function replayLetter() {
+      if (!isOpen) return;
+      clearAllTimers();
+      controlsEl.classList.remove('visible');
+      signatureEl.classList.remove('visible');
+      psEl.classList.remove('visible');
+      replyCtaEl.classList.remove('visible');
+      typedTextEl.textContent = '';
+      cursorEl.classList.remove('hidden');
+      startTypingTimeout = setTimeout(() => { typeWriter(letterMessage, 0); }, 400);
+    }
+
+    scrollWrapper.addEventListener('click', () => { if (!isOpen) openScroll(); });
+    scrollWrapper.addEventListener('keydown', (e) => {
+      if ((e.key === 'Enter' || e.key === ' ') && !isOpen) {
+        e.preventDefault();
+        openScroll();
+      }
+    });
+    btnReplay.addEventListener('click', (e) => { e.stopPropagation(); replayLetter(); });
+    btnClose.addEventListener('click', (e) => { e.stopPropagation(); closeScroll(); });
+
+    /* ============ REPLY MODAL ============ */
+    const replyModal = document.getElementById('reply-modal');
+    const replyName = document.getElementById('reply-name');
+    const replyMessage = document.getElementById('reply-message');
+    const replySend = document.getElementById('reply-send');
+    const replyCancel = document.getElementById('reply-cancel');
+    const replyModalClose = document.getElementById('reply-modal-close');
+    const openReplyBtn = document.getElementById('open-reply-btn');
+    const btnReplyControls = document.getElementById('btn-reply');
+    const toast = document.getElementById('toast');
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2600);
+    }
+    function openReplyModal() {
+      replyModal.classList.add('open');
+      setTimeout(() => replyName.focus(), 100);
+    }
+    function closeReplyModal() {
+      replyModal.classList.remove('open');
+    }
+
+    async function sendReply() {
+      const name = replyName.value.trim();
+      const message = replyMessage.value.trim();
+      if (!message) {
+        showToast('Please write a message first');
+        replyMessage.focus();
+        return;
+      }
+
+      if (FIREBASE_ENABLED) {
+        saveToFirebase(name, message).catch(err => console.warn('Firebase save failed:', err));
+      }
+
+      const sender = name ? `Reply from ${name}` : 'A reply to your best Friend letter';
+      const text = `💌 ${sender}:\n\n${message}`;
+      const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(text)}`;
+      window.open(url, '_blank');
+
+      replyName.value = '';
+      replyMessage.value = '';
+      closeReplyModal();
+      showToast('Reply sent! 💌');
+    }
+
+    replySend.addEventListener('click', sendReply);
+    replyCancel.addEventListener('click', closeReplyModal);
+    replyModalClose.addEventListener('click', closeReplyModal);
+    replyModal.addEventListener('click', (e) => { if (e.target === replyModal) closeReplyModal(); });
+    openReplyBtn.addEventListener('click', openReplyModal);
+    btnReplyControls.addEventListener('click', openReplyModal);
+
+    /* ============ FIREBASE (Optional) ============ */
+    let firebaseDb = null;
+    async function getFirebaseDb() {
+      if (firebaseDb) return firebaseDb;
+      if (!FIREBASE_ENABLED) return null;
+      const { initializeApp } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js');
+      const { getFirestore } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+      const app = initializeApp(FIREBASE_CONFIG);
+      firebaseDb = getFirestore(app);
+      return firebaseDb;
+    }
+    async function saveToFirebase(name, message) {
+      const db = await getFirebaseDb();
+      if (!db) return;
+      const { collection, addDoc, serverTimestamp } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+      await addDoc(collection(db, 'comments'), {
+        name: name || 'Anonymous',
+        message: message,
+        timestamp: serverTimestamp()
+      });
+    }
+
+    /* ============ ADMIN PANEL ============ */
+    const adminPanel = document.getElementById('admin-panel');
+    const adminComments = document.getElementById('admin-comments');
+    const adminClose = document.getElementById('admin-close');
+    const adminCount = document.getElementById('admin-count');
+
+    function escapeHtml(str) {
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    async function loadAdminComments() {
+      if (!FIREBASE_ENABLED) {
+        adminComments.innerHTML = '<div class="admin-empty"><p style="margin-bottom:1rem;">📝 Firebase is not configured yet.</p><p style="font-size:0.9rem;opacity:0.8;">Replies are being sent to your WhatsApp directly.<br>To read them here on the page, enable Firebase in the code (see instructions).</p></div>';
+        return;
+      }
+      try {
+        const db = await getFirebaseDb();
+        const { collection, getDocs, query, orderBy } = await import('https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js');
+        const q = query(collection(db, 'comments'), orderBy('timestamp', 'desc'));
+        const snapshot = await getDocs(q);
+        adminCount.textContent = snapshot.size > 0 ? `(${snapshot.size})` : '';
+        if (snapshot.empty) {
+          adminComments.innerHTML = '<div class="admin-empty">No replies yet.<br>Share your letter link to get some 💌</div>';
+          return;
+        }
+        let html = '';
+        snapshot.forEach(doc => {
+          const data = doc.data();
+          let dateStr = '';
+          try {
+            const date = data.timestamp?.toDate?.() || new Date();
+            dateStr = date.toLocaleString();
+          } catch (e) { dateStr = ''; }
+          html += `<div class="comment-card">
+            <div class="comment-header">
+              <span class="comment-name">${escapeHtml(data.name || 'Anonymous')}</span>
+              <span class="comment-time">${dateStr}</span>
+            </div>
+            <div class="comment-message">${escapeHtml(data.message || '')}</div>
+          </div>`;
+        });
+        adminComments.innerHTML = html;
+      } catch (err) {
+        console.error(err);
+        adminComments.innerHTML = '<div class="admin-empty">Error loading replies.<br>Check the browser console for details.</div>';
+      }
+    }
+
+    adminClose.addEventListener('click', () => {
+      adminPanel.classList.remove('open');
+      const cleanUrl = window.location.pathname + window.location.hash;
+      window.history.replaceState({}, document.title, cleanUrl);
+    });
+
+    if (params.get('admin') === ADMIN_KEY) {
+      adminPanel.classList.add('open');
+      loadAdminComments();
+    }
+
+    /* ============ Init ============ */
+    window.addEventListener('load', function () {
+      initParticles();
+      animateParticles();
+    });
+  </script>
+</body>
+</html>
